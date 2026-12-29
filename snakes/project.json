@@ -1,0 +1,136 @@
+{
+    "description" : "Eight snakes of eight species in a knot that holds, crawling through it. Original scene '24 - Nest' (Codevember 2026) by Theo Tillberg - https://ttillberg.github.io/codevember-2026/24/ - packaged for Wallpaper Engine as a fully offline web wallpaper. Tip: for a quieter desktop turn 'Camera drift' off or lower, and lower the global FPS in Wallpaper Engine settings.",
+    "file" : "index.html",
+    "title" : "24 Nest — Snakes (Codevember 2026)",
+    "preview" : "preview.jpg",
+    "tags" : [ "Nature", "Animals", "3D", "Relaxing" ],
+    "type" : "web",
+    "visibility" : "public",
+    "general" :
+    {
+        "properties" :
+        {
+            "schemecolor" :
+            {
+                "order" : 0,
+                "text" : "ui_browse_properties_scheme_color",
+                "type" : "color",
+                "value" : "0.043 0.043 0.051"
+            },
+            "mode" :
+            {
+                "order" : 10,
+                "text" : "ui_mode",
+                "type" : "combo",
+                "value" : "wallpaper",
+                "options" :
+                [
+                    { "label" : "ui_mode_wallpaper", "value" : "wallpaper" },
+                    { "label" : "ui_mode_interactive", "value" : "interactive" }
+                ]
+            },
+            "drift" :
+            {
+                "order" : 20,
+                "text" : "ui_drift",
+                "type" : "bool",
+                "value" : true
+            },
+            "driftspeed" :
+            {
+                "order" : 30,
+                "text" : "ui_driftspeed",
+                "type" : "slider",
+                "value" : 0.25,
+                "min" : 0.01,
+                "max" : 1,
+                "fraction" : true,
+                "precision" : 2,
+                "editable" : true
+            },
+            "dof" :
+            {
+                "order" : 40,
+                "text" : "ui_dof",
+                "type" : "bool",
+                "value" : true
+            },
+            "aperture" :
+            {
+                "order" : 50,
+                "text" : "ui_aperture",
+                "type" : "slider",
+                "value" : 0.011,
+                "min" : 0,
+                "max" : 0.03,
+                "fraction" : true,
+                "precision" : 3,
+                "editable" : true
+            },
+            "maxblur" :
+            {
+                "order" : 60,
+                "text" : "ui_maxblur",
+                "type" : "slider",
+                "value" : 13,
+                "min" : 0,
+                "max" : 30,
+                "editable" : true
+            },
+            "grain" :
+            {
+                "order" : 70,
+                "text" : "ui_grain",
+                "type" : "slider",
+                "value" : 0.022,
+                "min" : 0,
+                "max" : 0.08,
+                "fraction" : true,
+                "precision" : 3,
+                "editable" : true
+            },
+            "vignette" :
+            {
+                "order" : 80,
+                "text" : "ui_vignette",
+                "type" : "slider",
+                "value" : 0.38,
+                "min" : 0,
+                "max" : 1,
+                "fraction" : true,
+                "precision" : 2,
+                "editable" : true
+            }
+        },
+        "supportsaudioprocessing" : false,
+        "localization" :
+        {
+            "en-us" :
+            {
+                "ui_mode" : "Interaction",
+                "ui_mode_wallpaper" : "Wallpaper (no mouse input on the desktop)",
+                "ui_mode_interactive" : "Interactive (drag to orbit, scroll to zoom)",
+                "ui_drift" : "Camera drift",
+                "ui_driftspeed" : "Camera drift speed",
+                "ui_dof" : "Depth of field",
+                "ui_aperture" : "Lens aperture (DoF strength)",
+                "ui_maxblur" : "Max blur (DoF)",
+                "ui_grain" : "Film grain",
+                "ui_vignette" : "Vignette"
+            },
+            "zh-chs" :
+            {
+                "ui_mode" : "交互方式",
+                "ui_mode_wallpaper" : "壁纸模式（桌面不接受鼠标操作）",
+                "ui_mode_interactive" : "交互模式（拖动旋转，滚轮缩放）",
+                "ui_drift" : "镜头缓慢移动",
+                "ui_driftspeed" : "镜头移动速度",
+                "ui_dof" : "景深虚化",
+                "ui_aperture" : "镜头光圈（景深强度）",
+                "ui_maxblur" : "最大虚化程度（景深）",
+                "ui_grain" : "胶片颗粒",
+                "ui_vignette" : "暗角"
+            }
+        }
+    }
+}

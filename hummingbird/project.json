@@ -1,0 +1,105 @@
+{
+    "description" : "A rigged hummingbird on a branch, with iridescent feathers. Original scene '12 - Feather' (Codevember 2026) by Theo Tillberg - https://ttillberg.github.io/codevember-2026/12/ - packaged for Wallpaper Engine as a fully offline web wallpaper. Tip: for a quieter desktop turn 'Bird life' off, and lower the global FPS in Wallpaper Engine settings.",
+    "file" : "index.html",
+    "title" : "12 Feather — Hummingbird (Codevember 2026)",
+    "preview" : "preview.jpg",
+    "tags" : [ "Nature", "Animals", "3D", "Relaxing" ],
+    "type" : "web",
+    "visibility" : "public",
+    "general" :
+    {
+        "properties" :
+        {
+            "schemecolor" :
+            {
+                "order" : 0,
+                "text" : "ui_browse_properties_scheme_color",
+                "type" : "color",
+                "value" : "0.114 0.2 0.126"
+            },
+            "mode" :
+            {
+                "order" : 10,
+                "text" : "ui_mode",
+                "type" : "combo",
+                "value" : "wallpaper",
+                "options" :
+                [
+                    { "label" : "ui_mode_wallpaper", "value" : "wallpaper" },
+                    { "label" : "ui_mode_interactive", "value" : "interactive" }
+                ]
+            },
+            "orbit" :
+            {
+                "order" : 20,
+                "text" : "ui_orbit",
+                "type" : "bool",
+                "value" : true
+            },
+            "orbitspeed" :
+            {
+                "order" : 30,
+                "text" : "ui_orbitspeed",
+                "type" : "slider",
+                "value" : 0.25,
+                "min" : 0.01,
+                "max" : 1,
+                "fraction" : true,
+                "precision" : 2,
+                "editable" : true
+            },
+            "life" :
+            {
+                "order" : 40,
+                "text" : "ui_life",
+                "type" : "bool",
+                "value" : true
+            },
+            "calm" :
+            {
+                "order" : 50,
+                "text" : "ui_calm",
+                "type" : "slider",
+                "value" : 0.32,
+                "min" : 0,
+                "max" : 1,
+                "fraction" : true,
+                "precision" : 2,
+                "editable" : true
+            },
+            "fx" :
+            {
+                "order" : 60,
+                "text" : "ui_fx",
+                "type" : "bool",
+                "value" : true
+            }
+        },
+        "supportsaudioprocessing" : false,
+        "localization" :
+        {
+            "en-us" :
+            {
+                "ui_mode" : "Interaction",
+                "ui_mode_wallpaper" : "Wallpaper (no mouse input on the desktop)",
+                "ui_mode_interactive" : "Interactive (drag to orbit, scroll to zoom)",
+                "ui_orbit" : "Camera drift",
+                "ui_orbitspeed" : "Camera drift speed",
+                "ui_life" : "Bird life (blink, tail, feathers)",
+                "ui_calm" : "Bird mood (calm - alert)",
+                "ui_fx" : "Post-processing (restarts the wallpaper)"
+            },
+            "zh-chs" :
+            {
+                "ui_mode" : "交互方式",
+                "ui_mode_wallpaper" : "壁纸模式（桌面不接受鼠标操作）",
+                "ui_mode_interactive" : "交互模式（拖动旋转，滚轮缩放）",
+                "ui_orbit" : "镜头缓慢移动",
+                "ui_orbitspeed" : "镜头移动速度",
+                "ui_life" : "鸟类活动（眨眼、尾羽、羽毛抖动）",
+                "ui_calm" : "鸟的状态（安静 - 警觉）",
+                "ui_fx" : "后期特效（修改后壁纸会重启）"
+            }
+        }
+    }
+}

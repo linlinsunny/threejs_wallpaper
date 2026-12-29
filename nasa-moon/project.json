@@ -1,0 +1,15 @@
+{
+  "description": "基于 NASA 官方 LRO 8k 地形模型的月球任务运镜动态壁纸",
+  "file": "index.html",
+  "general": {
+    "properties": {}
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Moon",
+    "Space",
+    "NASA"
+  ],
+  "title": "NASA 月球 · 任务运镜",
+  "type": "web"
+}

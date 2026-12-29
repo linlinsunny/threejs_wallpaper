@@ -1,0 +1,16 @@
+{
+  "description": "以当前桌面壁纸（Windows Bloom 蓝色丝绸）为基础的 Three.js 动态壁纸：丝绸随微风缓慢起伏，缎面高光沿褶皱流动",
+  "file": "index.html",
+  "general": {
+    "properties": {}
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Silk",
+    "Blue",
+    "Abstract",
+    "Three.js"
+  ],
+  "title": "蓝丝流光 · Blue Silk Flow",
+  "type": "web"
+}

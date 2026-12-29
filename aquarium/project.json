@@ -1,0 +1,166 @@
+{
+    "description": "Amano Nature Aquarium — a sunlit planted aquarium in the spirit of Takashi Amano: a lush green carpet, grey stone groups, red-stemmed plants, rising bubbles and a school of small red-nosed fish gliding through the water. Packaged for Wallpaper Engine as a fully offline web wallpaper (three.js r186 bundled inline, no network). Lighting, water-ripple density & speed, the fish school (show/hide) and the fish size can all be tuned live from the wallpaper properties panel.",
+    "file": "index.html",
+    "title": "Amano Nature Aquarium (天野尚自然水族箱)",
+    "preview": "preview.jpg",
+    "tags": [
+        "Nature",
+        "Relaxing",
+        "3D",
+        "Aquarium"
+    ],
+    "type": "web",
+    "visibility": "public",
+    "general": {
+        "properties": {
+            "schemecolor": {
+                "order": 0,
+                "text": "ui_browse_properties_scheme_color",
+                "type": "color",
+                "value": "0.34 0.52 0.36"
+            },
+            "mode": {
+                "order": 10,
+                "text": "ui_mode",
+                "type": "combo",
+                "value": "wallpaper",
+                "options": [
+                    {
+                        "label": "ui_mode_wallpaper",
+                        "value": "wallpaper"
+                    },
+                    {
+                        "label": "ui_mode_interactive",
+                        "value": "interactive"
+                    }
+                ]
+            },
+            "lightbrightness": {
+                "order": 20,
+                "text": "ui_lightbrightness",
+                "type": "slider",
+                "value": 1,
+                "min": 0,
+                "max": 3,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            },
+            "ambientlight": {
+                "order": 30,
+                "text": "ui_ambientlight",
+                "type": "slider",
+                "value": 1,
+                "min": 0,
+                "max": 3,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            },
+            "keylight": {
+                "order": 40,
+                "text": "ui_keylight",
+                "type": "slider",
+                "value": 1,
+                "min": 0,
+                "max": 3,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            },
+            "exposure": {
+                "order": 50,
+                "text": "ui_exposure",
+                "type": "slider",
+                "value": 1,
+                "min": 0.1,
+                "max": 3,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            },
+            "ripplespeed": {
+                "order": 60,
+                "text": "ui_ripplespeed",
+                "type": "slider",
+                "value": 1,
+                "min": 0.2,
+                "max": 3,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            },
+            "rippledensity": {
+                "order": 70,
+                "text": "ui_rippledensity",
+                "type": "slider",
+                "value": 1,
+                "min": 0.4,
+                "max": 2.5,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            },
+            "fish": {
+                "order": 80,
+                "text": "ui_fish",
+                "type": "combo",
+                "value": "show",
+                "options": [
+                    {
+                        "label": "ui_fish_show",
+                        "value": "show"
+                    },
+                    {
+                        "label": "ui_fish_hide",
+                        "value": "hide"
+                    }
+                ]
+            },
+            "fishsize": {
+                "order": 90,
+                "text": "ui_fishsize",
+                "type": "slider",
+                "value": 1,
+                "min": 0.4,
+                "max": 2.5,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            }
+        },
+        "supportsaudioprocessing": false,
+        "localization": {
+            "en-us": {
+                "ui_mode": "Interaction",
+                "ui_mode_wallpaper": "Wallpaper (no mouse input on the desktop)",
+                "ui_mode_interactive": "Interactive (drag to orbit, scroll to zoom)",
+                "ui_lightbrightness": "Overall light brightness",
+                "ui_ambientlight": "Ambient sky light (Hemisphere)",
+                "ui_keylight": "Overhead lamp strength (Spotlights)",
+                "ui_exposure": "Tone-mapping exposure",
+                "ui_ripplespeed": "Water ripple speed",
+                "ui_rippledensity": "Water ripple density",
+                "ui_fish": "Fish school",
+                "ui_fish_show": "Show",
+                "ui_fish_hide": "Hide (fish only; shrimp stay)",
+                "ui_fishsize": "Fish size (all fish)"
+            },
+            "zh-chs": {
+                "ui_mode": "交互方式",
+                "ui_mode_wallpaper": "壁纸模式（桌面不接受鼠标操作）",
+                "ui_mode_interactive": "交互模式（拖动旋转，滚轮缩放）",
+                "ui_lightbrightness": "整体灯光亮度",
+                "ui_ambientlight": "环境天光（半球光）",
+                "ui_keylight": "顶部水草灯强度（聚光灯）",
+                "ui_exposure": "色调映射曝光",
+                "ui_ripplespeed": "水波纹速度",
+                "ui_rippledensity": "水波纹密度",
+                "ui_fish": "鱼群",
+                "ui_fish_show": "显示",
+                "ui_fish_hide": "隐藏（仅鱼群，虾保留）",
+                "ui_fishsize": "鱼的大小（全部鱼）"
+            }
+        }
+    }
+}

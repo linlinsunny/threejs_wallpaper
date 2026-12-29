@@ -1,0 +1,79 @@
+{
+    "description": "A swarm of thousands of GPGPU-simulated particles breathing in dark space, from Samsy Lab - http://lab.samsy.ninja/ - by Samuel Honigstein (Samsy), creative technologist previously at Google Creative Lab. Packaged for Wallpaper Engine as a fully offline web wallpaper: the site's text layers and the white frame around the canvas are removed, everything runs from local files. Tip: for a quieter desktop lower the camera drift, and lower the global FPS in Wallpaper Engine settings.",
+    "file": "index.html",
+    "title": "Samsy Lab — Particle Swarm (lab.samsy.ninja)",
+    "preview": "preview.jpg",
+    "tags": [
+        "Abstract",
+        "Particles",
+        "3D",
+        "Relaxing"
+    ],
+    "type": "web",
+    "visibility": "public",
+    "general": {
+        "properties": {
+            "schemecolor": {
+                "order": 0,
+                "text": "ui_browse_properties_scheme_color",
+                "type": "color",
+                "value": "0.66 0.15 0.15"
+            },
+            "mode": {
+                "order": 10,
+                "text": "ui_mode",
+                "type": "combo",
+                "value": "wallpaper",
+                "options": [
+                    {
+                        "label": "ui_mode_wallpaper",
+                        "value": "wallpaper"
+                    },
+                    {
+                        "label": "ui_mode_interactive",
+                        "value": "interactive"
+                    }
+                ]
+            },
+            "drift": {
+                "order": 20,
+                "text": "ui_drift",
+                "type": "slider",
+                "value": 1,
+                "min": 0,
+                "max": 2,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            },
+            "driftspeed": {
+                "order": 30,
+                "text": "ui_driftspeed",
+                "type": "slider",
+                "value": 1,
+                "min": 0,
+                "max": 2,
+                "fraction": true,
+                "precision": 2,
+                "editable": true
+            }
+        },
+        "supportsaudioprocessing": false,
+        "localization": {
+            "en-us": {
+                "ui_mode": "Interaction",
+                "ui_mode_wallpaper": "Wallpaper (no mouse input on the desktop)",
+                "ui_mode_interactive": "Interactive (drag to orbit, scroll to zoom)",
+                "ui_drift": "Camera drift amount (0 = static)",
+                "ui_driftspeed": "Camera drift speed (0 = frozen)"
+            },
+            "zh-chs": {
+                "ui_mode": "交互方式",
+                "ui_mode_wallpaper": "壁纸模式（桌面不接受鼠标操作）",
+                "ui_mode_interactive": "交互模式（拖动旋转，滚轮缩放）",
+                "ui_drift": "镜头漂移幅度（0 = 固定镜头）",
+                "ui_driftspeed": "镜头漂移速度（0 = 定格）"
+            }
+        }
+    }
+}

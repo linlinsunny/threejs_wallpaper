@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>NASA 月球 · 任务运镜 · Wallpaper Engine 动态壁纸</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #04050a;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #scene {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+  }
+  /* 轻微暗角，增强氛围 */
+  #vignette {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%,
+      rgba(0,0,0,0) 55%, rgba(0,0,0,0.35) 100%);
+    z-index: 2;
+  }
+  #loading {
+    position: fixed; inset: 0;
+    z-index: 10;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 22px;
+    color: #c9d4ff;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: #04050a;
+    transition: opacity 0.9s ease;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  #loading .spinner {
+    width: 44px; height: 44px;
+    border: 2px solid rgba(180, 200, 255, 0.25);
+    border-top-color: #9fb6ff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading .text { font-size: 15px; letter-spacing: 2px; color: #8f9ec9; }
+  #loading .error {
+    color: #ff8a8a; font-size: 14px; max-width: 520px; text-align: center; line-height: 1.7;
+  }
+  #credit {
+    position: fixed;
+    right: 16px; bottom: 12px;
+    z-index: 3;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 11px;
+    color: rgba(170, 185, 230, 0.35);
+    letter-spacing: 1px;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<div id="credit">NASA LRO Moon Model · svs.gsfc.nasa.gov/14959</div>
+<div id="loading">
+  <div class="spinner"></div>
+  <div class="text" id="loadingText">正在加载 NASA 月球模型…（首次约需 20~40 秒）</div>
+</div>
+
+<!-- 经典脚本（UMD），兼容 file:// 直开与 Wallpaper Engine -->
+<script src="./assets/three.min.js"></script>
+<script src="./assets/loaders/GLTFLoader.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ *
+  *  基础渲染器 / 场景 / 相机
+  * ------------------------------------------------------------------ */
+  const canvas = document.getElementById('scene');
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas: canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance'
+    });
+  } catch (err) {
+    showError('当前环境不支持 WebGL，无法渲染该壁纸。');
+    return;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.5; // 亮度减半
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x04050a);
+
+  const camera = new THREE.PerspectiveCamera(
+    42, window.innerWidth / window.innerHeight, 0.1, 3000
+  );
+
+  /* ------------------------------------------------------------------ *
+  *  程序化生成纹理（仅用于背景星云 / 星点 / 光晕，月球本体为真实 NASA 模型）
+  * ------------------------------------------------------------------ */
+
+  // 圆形星点贴图
+  function makeStarTexture() {
+    const size = 64;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+    g.addColorStop(0,    'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+    g.addColorStop(1,    'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // 柔和星云贴图（水平方向环绕无缝，避免球壳 UV 接缝处的直线）
+  function makeNebulaTexture() {
+    const size = 4096; // 高分辨率：球壳上被大幅放大，低分辨率会显露出格状/条状 artifact
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    // 底色必须不透明：透明底 + 低 alpha 渐变会在纹理上传的逆预乘变换中放大量化误差，产生竖条纹
+    // 加色混合下黑色等于零贡献，视觉与透明底完全一致
+    ctx.fillStyle = '#04050a';
+    ctx.fillRect(0, 0, size, size);
+    const palette = ['#3a4a8f', '#2b3f7a', '#1d3a5c', '#4a3a78', '#16324f'];
+    const rnd = function () { return Math.random() * size; };
+
+    // 画一个渐变圆；dx 为水平环绕偏移，保证左右边缘无缝衔接
+    function drawBlob(x, y, r, color, dx) {
+      const px = x + dx;
+      const g = ctx.createRadialGradient(px, y, 0, px, y, r);
+      // 提高中心 alpha：拉开暗部色阶范围，消除 8bit 量化色带（代价是星云略亮）
+      g.addColorStop(0, color + '55');
+      g.addColorStop(0.5, color + '28');
+      g.addColorStop(1, color + '00');
+      ctx.fillStyle = g;
+      ctx.fillRect(px - r, y - r, r * 2, r * 2);
+    }
+
+    for (let i = 0; i < 46; i++) {
+      const x = rnd(), y = rnd();
+      const r = 80 + Math.random() * 260;
+      const color = palette[i % palette.length];
+      // 本体重 + 左右各一份环绕副本：贴近边缘的圆会平滑接到对侧
+      drawBlob(x, y, r, color, 0);
+      drawBlob(x, y, r, color, -size);
+      drawBlob(x, y, r, color, size);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.wrapS = THREE.RepeatWrapping; // 水平环绕，接缝处 mipmap 采样连续
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); // 各向异性：改善球壳斜视采样，减少条带
+    return tex;
+  }
+
+  // 月球外圈光晕贴图
+  function makeGlowTexture() {
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size/2);
+    g.addColorStop(0,    'rgba(190,210,255,0.85)');
+    g.addColorStop(0.28, 'rgba(140,170,240,0.30)');
+    g.addColorStop(0.6,  'rgba(90,120,210,0.08)');
+    g.addColorStop(1,    'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  /* ------------------------------------------------------------------ *
+  *  星空（两层，反向缓慢旋转，镜头飞行时自然形成视差流动）
+  * ------------------------------------------------------------------ */
+  const starTex = makeStarTexture();
+  const nebulaTex = makeNebulaTexture();
+
+  function buildStars(count, radius, sizeMin, sizeMax, brightMin, brightMax, tint) {
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const size = new Float32Array(count);
+    const c = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      // 球壳上均匀分布
+      const u = Math.random() * 2 - 1;
+      const theta = Math.random() * Math.PI * 2;
+      const r = radius * (0.85 + Math.random() * 0.15);
+      const s = Math.sqrt(1 - u * u);
+      pos[i*3]   = r * s * Math.cos(theta);
+      pos[i*3+1] = r * u;
+      pos[i*3+2] = r * s * Math.sin(theta);
+      const b = brightMin + Math.random() * (brightMax - brightMin);
+      c.setHSL(tint, 0.35, b);
+      col[i*3] = c.r; col[i*3+1] = c.g; col[i*3+2] = c.b;
+      size[i] = sizeMin + Math.random() * (sizeMax - sizeMin);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 2.6,
+      map: starTex,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: false
+    });
+    return new THREE.Points(geo, mat);
+  }
+
+  const starsFar = buildStars(16000, 2600, 1.0, 3.2, 0.35, 1.0, 0.62);
+  const starsNear = buildStars(21800, 1200, 1.6, 4.5, 0.6, 1.0, 0.58);
+  scene.add(starsFar, starsNear);
+
+  // 背景星云球壳
+  const nebulaMat = new THREE.MeshBasicMaterial({
+    map: nebulaTex,
+    side: THREE.BackSide,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.85,
+    dithering: true
+  });
+  // 强抖动：在片元输出前注入像素级随机扰动，彻底打散 8bit 量化色带（亮部最易显现）
+  nebulaMat.onBeforeCompile = function (shader) {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>\n' +
+      '  float _dn = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);\n' +
+      '  gl_FragColor.rgb += (_dn - 0.5) / 200.0;'
+    );
+  };
+  const nebula = new THREE.Mesh(
+    new THREE.SphereGeometry(2900, 32, 32),
+    nebulaMat
+  );
+  scene.add(nebula);
+
+  /* ------------------------------------------------------------------ *
+  *  光照（模拟太阳光照射月球）
+  * ------------------------------------------------------------------ */
+  const sun = new THREE.DirectionalLight(0xfff4e6, 3.2);
+  sun.position.set(4, 2.2, 3);
+  scene.add(sun);
+
+  const fill = new THREE.AmbientLight(0x2a3a5c, 0.35);
+  scene.add(fill);
+
+  /* ------------------------------------------------------------------ *
+  *  月球光晕（月球位于原点，光晕固定在原点）
+  * ------------------------------------------------------------------ */
+  const glowTex = makeGlowTexture();
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex,
+    blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.5
+  }));
+  glow.scale.set(2.8, 2.8, 1);
+  glow.position.set(0, 0, 0);
+  scene.add(glow);
+
+  /* ------------------------------------------------------------------ *
+  *  加载 NASA 月球模型（直接加载本地文件：Wallpaper Engine 运行在
+  *  本地 http 服务上，同源 XHR 不受限制；直接双击 file:// 打开时会
+  *  拦截本地 XHR，此时页面会给出明确提示）
+  * ------------------------------------------------------------------ */
+  const loadingEl = document.getElementById('loading');
+  const loadingTextEl = document.getElementById('loadingText');
+
+  let moon = null;
+  const loader = new THREE.GLTFLoader();
+
+  function onMoonLoaded(gltf) {
+    moon = gltf.scene;
+
+    // 归一化：统一缩放到半径 1，居中到原点
+    const box = new THREE.Box3().setFromObject(moon);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    const scale = 2 / Math.max(size.x, size.y, size.z);
+    moon.scale.setScalar(scale);
+    moon.position.sub(center.multiplyScalar(scale));
+
+    // 材质校正：贴图使用 sRGB，保持月球表面真实颜色
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    moon.traverse(function (obj) {
+      if (obj.isMesh && obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(function (m) {
+          if (m.map) {
+            m.map.encoding = THREE.sRGBEncoding;
+            // 各向异性过滤 + 三线性过滤：斜视/远距离保持清晰，减少低 mip 的块状感
+            m.map.anisotropy = maxAniso;
+            m.map.minFilter = THREE.LinearMipmapLinearFilter;
+            m.map.magFilter = THREE.LinearFilter;
+            m.map.generateMipmaps = true;
+            m.map.needsUpdate = true;
+          }
+          m.metalness = 0;
+          m.roughness = Math.max(m.roughness, 0.85);
+          m.envMapIntensity = 0;
+        });
+      }
+    });
+
+    scene.add(moon);
+
+    // 调试标记
+    try { window.__moonLoaded = true; } catch (_) { /* WE 环境可能禁止 */ }
+
+    // 首帧渲染后再淡出加载层
+    requestAnimationFrame(function () {
+      loadingEl.classList.add('hidden');
+    });
+  }
+
+  function loadMoon() {
+    loadingTextEl.textContent = '正在加载 NASA 月球模型…（首次约需 20~40 秒）';
+    loader.load(
+      './assets/moon.glb',
+      function (gltf) { onMoonLoaded(gltf); },
+      function (xhr) {
+        if (xhr.lengthComputable) {
+          const p = Math.round((xhr.loaded / xhr.total) * 100);
+          loadingTextEl.textContent = '正在加载 NASA 月球模型… ' + p + '%';
+        }
+      },
+      function (err) {
+        console.error('GLB 加载失败', err);
+        showError('月球模型加载失败。若你是直接双击打开此页面（file:// 协议），本地 XHR 会被浏览器拦截——请改用 Wallpaper Engine 打开，或在本目录运行 scripts/serve.js 后访问 http://127.0.0.1:8123/ 。');
+      }
+    );
+  }
+
+  function showError(msg) {
+    loadingTextEl.innerHTML = '<div class="error">' + msg + '</div>';
+    const sp = loadingEl.querySelector('.spinner');
+    if (sp) sp.remove();
+  }
+
+  loadMoon();
+
+  /* ------------------------------------------------------------------ *
+  *  任务式随机运镜
+  *  一次完整"月球任务"分三个阶段，每轮路线完全随机：
+  *    1. 接近：从远处慢慢拉近到月球轨道
+  *    2. 变轨掠过：沿月球轨道多次随机变轨，慢慢掠过月面
+  *    3. 离开：随机选方向，加速飞离
+  *  任务结束后重新生成新路线，循环往复。
+  * ------------------------------------------------------------------ */
+  // 环绕方向：整个会话固定（启动时随机一次），保证月面流动方向永不反向
+  const ORBIT_SIGN = Math.random() > 0.5 ? 1 : -1;
+
+  const mission = {
+    t: 0,                    // 任务进度 0~1
+    curve: null,             // 当前任务路径（CatmullRomCurve3）
+    startAngle: 0,           // 相机起点方位角
+    exitPoint: null,         // 本任务飞离终点（下一任务的衔接起点）
+    inheritDir: null,        // 继承的上一任务末尾朝向（任务衔接时视线连续）
+    moonPhaseDeg: 0,         // 当前月相角（相对相机起点的太阳夹角，度）
+    moonPhaseName: '满月',   // 月相名称
+    sunAngle: 0,             // 当前太阳方位角
+    phases: [
+      { t0: 0.00, t1: 0.20, duration: 120 },  // 接近：120 秒
+      { t0: 0.20, t1: 0.82, duration: 330 },  // 变轨掠过：330 秒
+      { t0: 0.82, t1: 1.00, duration: 80 }   // 离开：80 秒
+    ]
+  };
+
+  // 随机生成一条任务路径控制点
+  // startPoint：上一任务飞离的终点（镜头位置连续衔接）；首次任务传 null，从随机远处出发
+  function generateMissionPath(startPoint) {
+    const points = [];
+
+    // 1. 起点：上一任务的离开终点（镜头连续，月球从远处渐渐进入视野）
+    let start, startA;
+    if (startPoint) {
+      start = startPoint.clone();
+      startA = Math.atan2(start.z, start.x);
+    } else {
+      const startR = 20 + Math.random() * 8;
+      startA = Math.random() * Math.PI * 2;
+      start = new THREE.Vector3(
+        Math.cos(startA) * startR, (Math.random() - 0.5) * 2.4, Math.sin(startA) * startR
+      );
+    }
+    points.push(start);
+
+    // 2. 轨道段：3~5 次随机变轨，始终同向环绕（半径 2.2~2.9，月球半径 1）
+  const orbitCount = 3 + Math.floor(Math.random() * 3);
+  const orbitPts = [];
+  let curA = Math.random() * Math.PI * 2;
+  let curR = 2.2 + Math.random() * 0.7;   // 轨道半径 2.2~2.9，避免太近触发纹理 mip 跳变
+  let curY = (Math.random() - 0.5) * 1.0;
+  for (let i = 0; i < orbitCount; i++) {
+    // 随机变轨：半径、高度随机变化，但环绕方向恒定（否则月面流动会视觉反向）
+    const dA = ORBIT_SIGN * (0.7 + Math.random() * 1.3);
+    curA += dA;
+    curR = 2.2 + Math.random() * 0.7;    // 保持 2.2~2.9，远离跳变阈值
+    curY += (Math.random() - 0.5) * 1.1;
+      orbitPts.push(new THREE.Vector3(
+        Math.cos(curA) * curR, curY, Math.sin(curA) * curR
+      ));
+    }
+
+    // 接近段中点：起点与首个轨道点之间的过渡，让曲线平滑
+    const firstOrbit = orbitPts[0];
+    points.push(
+      start.clone().lerp(firstOrbit, 0.55).add(new THREE.Vector3(0, 0.8, 0))
+    );
+    points.push.apply(points, orbitPts);
+
+    // 3. 离开段：沿当前方向延伸，越来越远（飞出画面，终点作为下一任务的衔接起点）
+    const lastOrbit = orbitPts[orbitPts.length - 1];
+    const leaveA = curA + ORBIT_SIGN * (0.3 + Math.random() * 0.9);
+    const leaveR = 20 + Math.random() * 8;
+    const leaveY = lastOrbit.y + (Math.random() - 0.5) * 2.0;
+    const exitPoint = new THREE.Vector3(
+      Math.cos(leaveA) * leaveR, leaveY, Math.sin(leaveA) * leaveR
+    );
+    points.push(
+      lastOrbit.clone().lerp(exitPoint, 0.5)
+    );
+    points.push(exitPoint);
+
+    return {
+      curve: new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.5),
+      startAngle: startA,
+      exitPoint: exitPoint
+    };
+  }
+
+  // 月相档位：太阳相对相机起点的夹角（度）。
+  // 0°=满月，±45°=凸月，±85°≈弦月，±125°=盈/亏凸月，避开 180°（全暗新月）
+  const MOON_PHASES = [0, 45, 85, 125, -45, -85, -125];
+
+  // 生成新任务
+  // fromPoint：上一任务飞离的终点（位置连续）
+  // inheritedDir：上一任务末尾的视线朝向（视线连续，避免突然调头）
+  function startNewMission(fromPoint, inheritedDir) {
+    const gen = generateMissionPath(fromPoint || null);
+    mission.curve = gen.curve;
+    mission.startAngle = gen.startAngle;
+    mission.exitPoint = gen.exitPoint;
+    mission.inheritDir = inheritedDir ? inheritedDir.clone().normalize() : null;
+    mission.t = 0;
+
+    // 随机月相：太阳方位 = 相机起点方位 + 月相角，物理上真实呈现月相
+    const phaseDeg = MOON_PHASES[Math.floor(Math.random() * MOON_PHASES.length)];
+    const phaseName =
+      (phaseDeg === 0) ? '满月'
+        : (Math.abs(phaseDeg) === 45) ? '凸月'
+          : (Math.abs(phaseDeg) === 85) ? '弦月' : '凸月';
+    mission.moonPhaseDeg = phaseDeg;
+    mission.moonPhaseName = phaseName;
+
+    const sunAngle = gen.startAngle + phaseDeg * Math.PI / 180;
+    mission.sunAngle = sunAngle;
+    sun.position.set(Math.cos(sunAngle) * 12, 2.5, Math.sin(sunAngle) * 12);
+  }
+  startNewMission();
+
+  // 纯自动运镜：不响应鼠标、键盘等任何交互，作为桌面背景静置运行
+
+  /* ------------------------------------------------------------------ *
+  *  窗口尺寸自适应
+  * ------------------------------------------------------------------ */
+  function onResize() {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', onResize);
+
+  /* ------------------------------------------------------------------ *
+  *  渲染循环（窗口不可见时自动暂停，节省显卡）
+  * ------------------------------------------------------------------ */
+  const clock = new THREE.Clock();
+  let running = true;
+  let frozen = false; // 验证用：冻结任务进度推进，但保留位置/朝向计算
+
+  document.addEventListener('visibilitychange', function () {
+    running = !document.hidden;
+    if (running) clock.getDelta(); // 重置时间，避免切回后跳帧
+  });
+
+  const lookAtMoon = new THREE.Vector3(0, 0, 0);
+  const lookAhead = new THREE.Vector3();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!running) return;
+
+    const dt = Math.min(clock.getDelta(), 0.1);
+    const t = clock.elapsedTime;
+
+    // ---- 阶段速度推进 ----
+    let phase = mission.phases[0];
+    for (let i = 0; i < mission.phases.length; i++) {
+      if (mission.t >= mission.phases[i].t0 && mission.t < mission.phases[i].t1) {
+        phase = mission.phases[i];
+        break;
+      }
+    }
+
+    // 离开阶段：速度从 1 倍线性加速到 4 倍，制造"加速飞离"感
+    let speedFactor = 1.0;
+    if (mission.t >= mission.phases[2].t0) {
+      speedFactor = 1.0 + 3.0 * ((mission.t - mission.phases[2].t0) /
+        (mission.phases[2].t1 - mission.phases[2].t0));
+    }
+    if (!frozen) {
+      mission.t += (dt / phase.duration) * speedFactor;
+    }
+
+    // 任务结束：位置与视线都连续衔接，然后缓缓转身去找月亮
+    if (mission.t >= 1.0) {
+      // 记录本任务末尾的实际视线方向（含月球混合量），保证切换瞬间视线连续
+      const endDir = camera.getWorldDirection(new THREE.Vector3());
+      startNewMission(mission.exitPoint, endDir);
+    }
+
+    // ---- 相机位置：沿任务路径 ----
+    const pos = mission.curve.getPointAt(mission.t);
+    camera.position.copy(pos);
+
+    // ---- 相机朝向：始终把月球保持在画面内（视线偏离月球方向不超过安全角）----
+    // 画面垂直半 FOV 约 21°，把最大偏转限制在 12° 内，月球永不飞出画面。
+    const MAX_OFF = 12 * Math.PI / 180;
+    const tangent = mission.curve.getTangentAt(mission.t);
+    const toMoon = lookAtMoon.clone().sub(camera.position).normalize();
+    let lookDir;
+
+    if (mission.t < 0.16 && mission.inheritDir) {
+      // 接近段开头：从继承朝向缓缓转身"找到"月亮（easeInOut）
+      const k = mission.t / 0.16;
+      const ease = k * k * (3 - 2 * k);
+      lookDir = mission.inheritDir.clone().lerp(toMoon, ease);
+      if (lookDir.lengthSq() < 1e-8) { lookDir = toMoon.clone(); }
+      lookDir.normalize();
+    } else if (mission.t >= 0.80) {
+      // 离开段：从月球方向朝飞行方向偏转，但偏转量硬限制在 MAX_OFF 内，月球始终在画面内
+      const off = Math.max(0, Math.min(1, (mission.t - 0.80) / 0.17));
+      const tangentN = tangent.clone().normalize();
+      const angle = toMoon.angleTo(tangentN);
+      const rot = Math.min(off * MAX_OFF, angle);
+      const axis = new THREE.Vector3().crossVectors(toMoon, tangentN);
+      if (axis.lengthSq() < 1e-8 || rot < 1e-5) {
+        lookDir = toMoon.clone();
+      } else {
+        axis.normalize();
+        lookDir = toMoon.clone().applyAxisAngle(axis, rot);
+      }
+    } else {
+      lookDir = toMoon.clone(); // 中段：完全看月球中心
+    }
+
+    const target = camera.position.clone().addScaledVector(lookDir, 60);
+    camera.lookAt(target);
+
+    // 月球缓慢自转，掠过时月表细节持续流动
+    if (moon) {
+      moon.rotation.y += 0.02 * dt;
+    }
+
+    // 星空与星云缓慢转动，镜头飞行时形成深空视差
+    starsFar.rotation.y += 0.00004 * dt * 60;
+    starsNear.rotation.y -= 0.00009 * dt * 60;
+    nebula.rotation.y += 0.00002 * dt * 60;
+
+    // 光晕呼吸 + 月相明度调节（满月辉光更强，弦月稍弱）
+    const illumination = Math.max(0, Math.cos(mission.moonPhaseDeg * Math.PI / 180));
+    glow.material.opacity = (0.45 + 0.15 * illumination) + Math.sin(t * 0.8) * 0.05;
+
+    // 调试标记（供验证脚本使用）
+    try {
+      window.__flyT = mission.t;
+      window.__moonPhase = mission.moonPhaseDeg;
+      window.__moonPhaseName = mission.moonPhaseName;
+      window.__moonDist = camera.position.length(); // 镜头到月球中心的距离
+      window.__jumpTo = function (v) { mission.t = v; };  // 跳到指定进度（验证任务衔接）
+      window.__freeze = function (v) { frozen = v; };     // 冻结进度推进（精确采样）
+      window.__hideMoon = function (v) { if (moon) moon.visible = !v; glow.visible = !v; }; // 隐藏月球/光晕，单独检查背景
+      window.__camState = function () {
+        return {
+          t: mission.t,
+          pos: camera.position.toArray(),
+          dir: camera.getWorldDirection(new THREE.Vector3()).toArray()
+        };
+      };
+    } catch (_) {}
+
+    renderer.render(scene, camera);
+  }
+
+  onResize();
+  animate();
+})();
+</script>
+</body>
+</html>

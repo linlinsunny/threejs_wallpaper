@@ -1,0 +1,36 @@
+/* Minimal offline CSS for the "Samsy Lab" Wallpaper Engine build.
+   The original stylesheet styled the site's text layers (title, subtitle,
+   carousel, social buttons) and the 50px white frame around the canvas.
+   None of that ships in this wallpaper: no text, full-bleed canvas. */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+body {
+  position: absolute;
+  -webkit-appearance: none;
+}
+.main {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.wrapper {
+  width: 100%;
+  height: 100%;
+}
+.main canvas {
+  position: absolute;
+  margin: auto;
+  display: block;
+  transform: translateY(-50%) translateX(-50%);
+  top: 50%;
+  left: 50%;
+  background-color: #000;
+  opacity: 1;
+}
+body::-webkit-scrollbar { width: 0 }
